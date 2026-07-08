@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>CricFy TV – Live Cricket & Sports</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/hls.js/1.4.12/hls.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0d1117;--bg2:#161b22;--bg3:#1c2128;
+  --card:#1c2128;--card2:#22272e;
+  --green:#00b341;--green2:#00d44e;--green3:#004d1a;
+  --red:#e63946;--yellow:#f5a623;--blue:#58a6ff;
+  --text:#e6edf3;--muted:#8b949e;--muted2:#484f58;
+  --border:rgba(255,255,255,0.08);--border2:rgba(0,179,65,0.25);
+}
+html{scroll-behavior:smooth}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-thumb{background:var(--green);border-radius:2px}
+button,input{font-family:inherit}
+
+/* ── LIVE DOT ── */
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.85)}}
+.ldot{width:7px;height:7px;border-radius:50%;background:var(--red);animation:pulse 1.1s ease-in-out infinite;flex-shrink:0}
+.ldot.g{background:var(--green)}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* ══════════════════════════════
+   GATE — full screen access denied
+   ══════════════════════════════ */
+#gate{
+  position:fixed;inset:0;z-index:9999;
+  background:radial-gradient(ellipse at 30% 20%,#0d2010 0%,#0d1117 60%);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+#gate.hidden{display:none}
+.gate-box{
+  width:100%;max-width:380px;
+  background:rgba(22,27,34,.95);border:1px solid var(--border2);
+  border-radius:20px;padding:32px 24px;text-align:center;
+  box-shadow:0 24px 80px rgba(0,0,0,.6);
+}
+.gate-logo{display:inline-flex;align-items:center;gap:8px;margin-bottom:24px}
+.gate-logo-ic{width:38px;height:38px;background:linear-gradient(135deg,var(--green),#007a2e);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:900;color:#fff}
+.gate-logo-txt{font-size:20px;font-weight:900;letter-spacing:-.4px}
+.gate-logo-txt span{color:var(--green)}
+.gate-lock{font-size:52px;margin-bottom:14px}
+.gate-title{font-size:18px;font-weight:800;margin-bottom:8px}
+.gate-sub{font-size:13px;color:var(--muted);line-height:1.6;margin-bottom:24px}
+.gate-divider{height:1px;background:var(--border);margin:20px 0}
+.gate-hint{font-size:12px;color:var(--muted2);line-height:1.6}
+.gate-hint b{color:var(--muted)}
+
+/* ══════════════════════════════
+   ADMIN PANEL — full screen
+   ══════════════════════════════ */
+#adminPanel{
+  position:fixed;inset:0;z-index:9998;
+  background:var(--bg);display:none;flex-direction:column;overflow-y:auto;
+}
+#adminPanel.open{display:flex}
+.admin-nav{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 18px;background:rgba(13,17,23,.97);
+  border-bottom:1px solid var(--border);position:sticky;top:0;z-index:2;
+}
+.admin-nav-logo{font-size:16px;font-weight:800;display:flex;align-items:center;gap:7px}
+.admin-nav-logo span{color:var(--green)}
+.admin-badge{background:rgba(0,179,65,.15);border:1px solid var(--border2);color:var(--green);font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px}
+.admin-close{background:var(--card);border:1px solid var(--border);color:var(--muted);border-radius:8px;padding:6px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s}
+.admin-close:hover{background:rgba(230,57,70,.15);color:var(--red);border-color:var(--red)}
+.admin-body{padding:20px 18px;max-width:600px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+
+/* admin cards */
+.admin-card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:20px}
+.admin-card-title{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:16px;display:flex;align-items:center;gap:7px}
+.admin-input{
+  width:100%;background:var(--bg);border:1px solid var(--border);
+  border-radius:10px;padding:11px 14px;font-size:14px;color:var(--text);
+  outline:none;transition:border-color .18s;
+}
+.admin-input:focus{border-color:var(--green)}
+.admin-input::placeholder{color:var(--muted2)}
+.admin-btn{
+  width:100%;background:var(--green);color:#fff;border:none;
+  border-radius:10px;padding:12px;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .18s;margin-top:10px;
+  display:flex;align-items:center;justify-content:center;gap:7px;
+}
+.admin-btn:hover{background:var(--green2);transform:translateY(-1px)}
+.admin-btn:disabled{background:var(--muted2);cursor:not-allowed;transform:none}
+.admin-btn.red{background:var(--red)}
+.admin-btn.red:hover{background:#ff5a60}
+
+/* result box */
+.result-box{
+  background:var(--bg);border:1px solid var(--border2);border-radius:10px;
+  padding:14px;margin-top:14px;display:none;
+}
+.result-box.show{display:block}
+.result-label{font-size:11px;font-weight:700;color:var(--green);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+.result-link{
+  font-size:12px;font-family:monospace;color:var(--text);
+  word-break:break-all;line-height:1.6;background:var(--card2);
+  border-radius:7px;padding:8px 10px;cursor:pointer;
+  border:1px solid var(--border);transition:border-color .18s;
+}
+.result-link:hover{border-color:var(--green)}
+.result-copy{background:rgba(0,179,65,.12);border:1px solid var(--border2);color:var(--green);border-radius:7px;padding:6px 12px;font-size:11px;font-weight:600;cursor:pointer;margin-top:8px;transition:all .18s;width:100%}
+.result-copy:hover{background:var(--green);color:#fff}
+.send-sms-btn{
+  width:100%;background:linear-gradient(135deg,var(--green),#007a2e);color:#fff;border:none;
+  border-radius:10px;padding:13px;font-size:14px;font-weight:700;
+  cursor:pointer;transition:all .18s;margin-top:10px;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+}
+.send-sms-btn:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,179,65,.3)}
+.send-sms-btn:disabled{background:var(--muted2);cursor:not-allowed;transform:none;box-shadow:none}
+.sms-status{margin-top:10px;padding:10px 14px;border-radius:9px;font-size:13px;font-weight:600;text-align:center;display:none}
+.sms-status.show{display:block}
+.sms-status.ok{background:rgba(0,179,65,.12);color:var(--green);border:1px solid var(--border2)}
+.sms-status.err{background:rgba(230,57,70,.12);color:var(--red);border:1px solid rgba(230,57,70,.3)}
+
+/* sent log */
+.log-row{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border)}
+.log-row:last-child{border-bottom:none}
+.log-ph{font-size:13px;font-weight:600}
+.log-time{font-size:11px;color:var(--muted)}
+.log-revoke{background:rgba(230,57,70,.1);border:1px solid rgba(230,57,70,.2);color:var(--red);border-radius:6px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer;transition:all .18s}
+.log-revoke:hover{background:var(--red);color:#fff}
+.log-empty{font-size:13px;color:var(--muted2);text-align:center;padding:20px 0}
+
+/* admin login screen */
+#adminLogin{
+  position:fixed;inset:0;z-index:9999;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;padding:24px;
+}
+#adminLogin.hidden{display:none}
+
+/* ══════════════════════════════
+   MAIN SITE
+   ══════════════════════════════ */
+nav{position:fixed;top:0;left:0;right:0;z-index:300;height:54px;display:flex;align-items:center;gap:12px;padding:0 14px;background:rgba(13,17,23,.96);backdrop-filter:blur(20px);border-bottom:1px solid var(--border)}
+.logo{display:flex;align-items:center;gap:7px;text-decoration:none}
+.logo-img{width:28px;height:28px;background:linear-gradient(135deg,var(--green),#007a2e);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;color:#fff}
+.logo-text{font-size:16px;font-weight:900;color:var(--text);letter-spacing:-.4px}
+.logo-text span{color:var(--green)}
+.nav-search{flex:1;max-width:260px;display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--border);border-radius:20px;padding:0 12px;height:34px;transition:border-color .2s}
+.nav-search:focus-within{border-color:var(--green)}
+.nav-search input{flex:1;background:none;border:none;outline:none;color:var(--text);font-size:13px}
+.nav-search input::placeholder{color:var(--muted2)}
+.nav-right{display:flex;align-items:center;gap:8px;margin-left:auto}
+.live-counter{display:flex;align-items:center;gap:5px;background:rgba(230,57,70,.12);border:1px solid rgba(230,57,70,.3);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--red)}
+.user-chip{display:flex;align-items:center;gap:6px;background:var(--card);border:1px solid var(--border2);border-radius:20px;padding:4px 12px 4px 6px;font-size:12px;font-weight:600;color:var(--green);cursor:pointer}
+.user-chip-av{width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,var(--green),#007a2e);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff}
+.logout-btn{background:rgba(230,57,70,.1);border:1px solid rgba(230,57,70,.25);color:var(--red);border-radius:8px;padding:5px 10px;font-size:12px;font-weight:600;cursor:pointer;transition:all .18s}
+.logout-btn:hover{background:var(--red);color:#fff}
+
+.tabs-bar{position:sticky;top:54px;z-index:200;background:rgba(13,17,23,.97);backdrop-filter:blur(10px);border-bottom:1px solid var(--border);display:flex;overflow-x:auto;gap:0;padding:0 8px;scrollbar-width:none}
+.tabs-bar::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:5px;white-space:nowrap;padding:13px 14px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;transition:all .18s;background:none;border-top:none;border-left:none;border-right:none}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--green);border-bottom-color:var(--green)}
+
+main{margin-top:54px;padding-bottom:70px;min-height:100vh}
+
+/* TICKER */
+.ticker-wrap{background:linear-gradient(90deg,#0d1f0f,var(--bg2),#0d1f0f);border-top:1px solid var(--border2);border-bottom:1px solid var(--border2);padding:8px 0;overflow:hidden}
+.ticker-inner{display:flex;gap:0;animation:ticker 30s linear infinite;white-space:nowrap}
+@keyframes ticker{0%{transform:translateX(0)}100%{transform:translateX(-50%)}}
+.ticker-item{display:inline-flex;align-items:center;gap:6px;padding:0 20px;font-size:12px;border-right:1px solid var(--border);color:var(--muted)}
+.ticker-item strong{color:var(--text);font-weight:600}
+.ticker-item .sc{color:var(--green);font-weight:700}
+.ticker-sep{color:var(--muted2);margin:0 4px}
+
+/* HERO */
+.hero{background:linear-gradient(135deg,#0d1f0f 0%,#0d1117 60%);border-bottom:1px solid var(--border2);padding:20px 14px;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(0,179,65,.15) 0%,transparent 70%);pointer-events:none}
+.hero-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(0,179,65,.12);border:1px solid var(--border2);border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;color:var(--green);margin-bottom:10px}
+.hero h1{font-size:22px;font-weight:900;line-height:1.2;margin-bottom:6px}
+.hero h1 span{color:var(--green)}
+.hero p{font-size:13px;color:var(--muted);margin-bottom:16px;max-width:320px;line-height:1.5}
+.hero-stats{display:flex;gap:20px;flex-wrap:wrap}
+.hstat-n{font-size:20px;font-weight:800;color:var(--green)}
+.hstat-l{font-size:11px;color:var(--muted);margin-top:1px}
+
+/* SECTIONS */
+.sec{padding:18px 0 6px}
+.sec-head{display:flex;align-items:center;justify-content:space-between;padding:0 14px;margin-bottom:12px}
+.sec-title{font-size:14px;font-weight:700;display:flex;align-items:center;gap:7px}
+.sec-badge{font-size:10px;font-weight:700;background:var(--green3);color:var(--green);border:1px solid var(--border2);border-radius:4px;padding:1px 6px}
+
+/* MATCH CARD */
+.match-grid{display:flex;flex-direction:column;gap:0;padding:0 14px}
+.match-card{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .2s,box-shadow .2s;margin-bottom:8px}
+.match-card:hover{border-color:var(--border2);box-shadow:0 4px 20px rgba(0,179,65,.1)}
+.match-card.feat{border-color:rgba(0,179,65,.3);background:linear-gradient(135deg,#1a2e1c,var(--card))}
+.mc-top{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 0}
+.mc-trn{font-size:10px;font-weight:600;color:var(--green);letter-spacing:.4px;display:flex;align-items:center;gap:5px}
+.mc-live{display:flex;align-items:center;gap:4px;background:rgba(230,57,70,.15);border:1px solid rgba(230,57,70,.3);border-radius:4px;padding:2px 7px;font-size:10px;font-weight:700;color:var(--red)}
+.mc-body{padding:12px}
+.mc-teams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;margin-bottom:10px}
+.mc-team{display:flex;flex-direction:column;align-items:center;gap:5px}
+.mc-flag{width:40px;height:40px;border-radius:50%;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;border:2px solid var(--border)}
+.mc-tname{font-size:12px;font-weight:700;text-align:center}
+.mc-score{font-size:13px;font-weight:800;color:var(--green)}
+.mc-vs{font-size:11px;font-weight:700;color:var(--muted);background:var(--bg3);border-radius:6px;padding:4px 8px}
+.mc-status{font-size:11px;color:var(--muted);text-align:center;margin-bottom:10px}
+.mc-status strong{color:var(--yellow)}
+.mc-servers{display:flex;gap:6px;flex-wrap:wrap}
+.srv-btn{display:inline-flex;align-items:center;gap:5px;background:rgba(0,179,65,.1);border:1px solid var(--border2);border-radius:7px;padding:6px 12px;font-size:11px;font-weight:600;color:var(--green);cursor:pointer;transition:all .18s}
+.srv-btn:hover,.srv-btn.active{background:var(--green);color:#fff;border-color:var(--green)}
+
+/* CHANNEL ROW */
+.hrow{display:flex;gap:10px;overflow-x:auto;padding:0 14px 10px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.hrow::-webkit-scrollbar{display:none}
+.ch-card{flex-shrink:0;width:88px;background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;cursor:pointer;transition:transform .2s,border-color .2s;text-align:center}
+.ch-card:active{transform:scale(.95)}
+.ch-card:hover{transform:translateY(-2px);border-color:var(--border2)}
+.ch-card-box{width:100%;aspect-ratio:1;background:linear-gradient(135deg,var(--bg3),var(--card2));display:flex;align-items:center;justify-content:center;position:relative;font-size:26px}
+.ch-card-box img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ch-card-live{position:absolute;top:4px;right:4px;background:var(--red);color:#fff;font-size:8px;font-weight:700;padding:1px 5px;border-radius:3px}
+.ch-card-info{padding:5px 4px 7px}
+.ch-card-name{font-size:10px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ch-card-sub{font-size:9px;color:var(--muted)}
+
+/* PLAYER */
+.player-wrap{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.98);display:none;flex-direction:column}
+.player-wrap.open{display:flex}
+.player-head{display:flex;align-items:center;justify-content:space-between;padding:11px 14px;background:rgba(13,17,23,.95);border-bottom:1px solid var(--border);flex-shrink:0}
+.player-info{display:flex;align-items:center;gap:10px}
+.player-logo{width:36px;height:36px;border-radius:9px;background:var(--card);display:flex;align-items:center;justify-content:center;font-size:19px;overflow:hidden;flex-shrink:0}
+.player-logo img{width:100%;height:100%;object-fit:cover}
+.player-title{font-size:14px;font-weight:700;line-height:1.2}
+.player-sub{font-size:11px;color:var(--muted);margin-top:2px;display:flex;align-items:center;gap:6px}
+.player-close{width:34px;height:34px;border-radius:8px;border:1px solid var(--border);background:rgba(255,255,255,.04);color:var(--muted);font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+.player-close:hover{background:rgba(230,57,70,.2);color:var(--red);border-color:var(--red)}
+.player-video{flex:1;display:flex;align-items:center;justify-content:center;background:#000;position:relative;min-height:0}
+#mainVid{width:100%;height:100%;display:block;background:#000}
+.player-state{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(0,0,0,.88)}
+.player-state.hidden{display:none}
+.big-spin{width:48px;height:48px;border:3px solid rgba(255,255,255,.08);border-top-color:var(--green);border-radius:50%;animation:spin .7s linear infinite}
+.player-state p{font-size:14px;color:var(--muted);text-align:center;max-width:260px;line-height:1.5}
+.player-state .retry{background:var(--green);color:#fff;border:none;border-radius:8px;padding:9px 20px;font-size:13px;font-weight:600;cursor:pointer}
+.player-servers{background:rgba(13,17,23,.95);border-top:1px solid var(--border);padding:10px 14px;flex-shrink:0}
+.player-srv-label{font-size:11px;color:var(--muted);margin-bottom:7px;font-weight:600;letter-spacing:.3px}
+.player-srv-row{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none}
+.player-srv-row::-webkit-scrollbar{display:none}
+.psrv{display:inline-flex;align-items:center;gap:4px;background:var(--card);border:1px solid var(--border);border-radius:7px;padding:6px 12px;font-size:11px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .18s;white-space:nowrap;flex-shrink:0}
+.psrv:hover,.psrv.on{background:var(--green);color:#fff;border-color:var(--green)}
+.player-url-bar{display:flex;gap:7px;align-items:center;margin-top:8px}
+.player-url{flex:1;font-size:10px;font-family:monospace;color:var(--muted2);background:var(--bg);border:1px solid var(--border);border-radius:6px;padding:5px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcopy{background:rgba(255,255,255,.05);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer}
+.pcopy:hover{background:var(--card2)}
+
+/* BOTTOM NAV */
+.bnav{position:fixed;bottom:0;left:0;right:0;z-index:200;background:rgba(13,17,23,.97);backdrop-filter:blur(20px);border-top:1px solid var(--border);display:flex;justify-content:space-around;padding:6px 0 10px}
+.bn{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:4px 10px;color:var(--muted);transition:color .18s;font-size:10px;font-weight:500;background:none;border:none}
+.bn.on{color:var(--green)}
+.bn-ic{font-size:21px;line-height:1}
+
+/* SEARCH PANEL */
+.search-panel{display:none;padding:14px}
+.search-panel.show{display:block}
+.sch-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:10px}
+
+/* TOAST */
+.toast{position:fixed;bottom:74px;left:50%;transform:translateX(-50%) translateY(14px);background:var(--card2);border:1px solid var(--green);color:var(--green);border-radius:20px;padding:8px 16px;font-size:12px;opacity:0;transition:all .28s;pointer-events:none;z-index:9999;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* M3U */
+.m3u-list{margin:0 14px;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.m3u-row{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--border)}
+.m3u-row:last-child{border-bottom:none}
+.m3u-ic{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;margin-right:10px}
+.m3u-name{font-size:13px;font-weight:600}
+.m3u-cnt{font-size:11px;color:var(--green);margin-top:1px;font-weight:600}
+.m3u-copy{background:rgba(0,179,65,.1);border:1px solid var(--border2);color:var(--green);border-radius:7px;padding:5px 11px;font-size:11px;font-weight:600;cursor:pointer;transition:all .18s}
+.m3u-copy:hover{background:var(--green);color:#fff}
+
+.empty{padding:20px 14px;text-align:center;color:var(--muted);font-size:13px}
+.load-ph{display:flex;align-items:center;justify-content:center;gap:8px;padding:20px;color:var(--muted);font-size:13px;width:100%}
+.spin-sm{width:15px;height:15px;border:2px solid var(--border);border-top-color:var(--green);border-radius:50%;animation:spin .65s linear infinite}
+
+@media(min-width:600px){
+  main{max-width:860px;margin:54px auto 0;padding-bottom:20px}
+  .bnav{display:none}
+  .tabs-bar{justify-content:center}
+}
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════
+  ADMIN LOGIN SCREEN
+══════════════════════════════════════════ -->
+<div id="adminLogin" class="hidden">
+  <div class="gate-box">
+    <div class="gate-logo">
+      <div class="gate-logo-ic">C</div>
+      <div class="gate-logo-txt">Cric<span>Fy</span> TV</div>
+    </div>
+    <div style="font-size:36px;margin-bottom:12px">🔐</div>
+    <div class="gate-title">Admin Panel</div>
+    <div class="gate-sub" style="margin-bottom:20px">Admin password দিন</div>
+    <input class="admin-input" type="password" id="adminPassInput" placeholder="Password..." onkeydown="if(event.key==='Enter')checkAdminPass()">
+    <button class="admin-btn" style="margin-top:10px" onclick="checkAdminPass()">🔓 Login</button>
+    <div id="adminPassErr" style="color:var(--red);font-size:12px;margin-top:10px;display:none">❌ ভুল password</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  ACCESS GATE (no login)
+══════════════════════════════════════════ -->
+<div id="gate" class="hidden">
+  <div class="gate-box">
+    <div class="gate-logo">
+      <div class="gate-logo-ic">C</div>
+      <div class="gate-logo-txt">Cric<span>Fy</span> TV</div>
+    </div>
+    <div class="gate-lock">🔒</div>
+    <div class="gate-title">প্রবেশ সীমাবদ্ধ</div>
+    <div class="gate-sub">
+      এই সাইটে প্রবেশের জন্য<br>
+      <b>Admin কর্তৃক SMS-এ পাঠানো লিংক</b> প্রয়োজন।
+    </div>
+    <div class="gate-divider"></div>
+    <div class="gate-hint">
+      Admin-এর সাথে যোগাযোগ করুন<br>
+      এবং আপনার ফোন নম্বর জানান।<br>
+      <b>SMS-এ লিংক আসলে সেটি ক্লিক করুন।</b>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  ADMIN PANEL
+══════════════════════════════════════════ -->
+<div id="adminPanel">
+  <div class="admin-nav">
+    <div class="admin-nav-logo">⚙️ <span>Admin</span> Panel</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div class="admin-badge">CricFy TV</div>
+      <button class="admin-close" onclick="closeAdminPanel()">✕ Close</button>
+    </div>
+  </div>
+
+  <div class="admin-body">
+
+    <!-- SEND ACCESS -->
+    <div class="admin-card">
+      <div class="admin-card-title">📲 User-কে Access দিন</div>
+      <label style="font-size:12px;color:var(--muted);margin-bottom:6px;display:block">ফোন নম্বর (01XXXXXXXXX)</label>
+      <input class="admin-input" type="tel" id="sendPhoneInput" placeholder="01700000000" maxlength="11">
+      <button class="send-sms-btn" id="sendSmsBtn" onclick="sendAccessSMS()">
+        📨 SMS পাঠাও
+      </button>
+      <div class="sms-status" id="smsStatus"></div>
+
+      <!-- result -->
+      <div class="result-box" id="resultBox">
+        <div class="result-label">✅ Magic Link</div>
+        <div class="result-link" id="resultLink" onclick="copyText(this.textContent)"></div>
+        <button class="result-copy" onclick="copyText(document.getElementById('resultLink').textContent)">📋 Link Copy করুন</button>
+        <div style="margin-top:10px">
+          <div class="result-label">📡 SMS API URL</div>
+          <div class="result-link" id="resultApiUrl" onclick="copyText(this.textContent)"></div>
+          <button class="result-copy" onclick="copyText(document.getElementById('resultApiUrl').textContent)">📋 API URL Copy করুন</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SENT LOG -->
+    <div class="admin-card">
+      <div class="admin-card-title">📋 পাঠানো Access List</div>
+      <div id="sentLog"></div>
+      <button class="admin-btn red" style="margin-top:12px;font-size:12px;padding:9px" onclick="clearAllAccess()">🗑️ সব Access বাতিল করুন</button>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="admin-card">
+      <div class="admin-card-title">⚙️ Settings</div>
+      <label style="font-size:12px;color:var(--muted);margin-bottom:6px;display:block">Site URL (link-এ যোগ হবে)</label>
+      <input class="admin-input" type="text" id="siteUrlInput" placeholder="https://yoursite.vercel.app">
+      <button class="admin-btn" style="margin-top:10px;background:var(--card2);color:var(--text)" onclick="saveSiteUrl()">💾 Save URL</button>
+      <div style="margin-top:16px">
+        <label style="font-size:12px;color:var(--muted);margin-bottom:6px;display:block">Admin Password পরিবর্তন</label>
+        <input class="admin-input" type="password" id="newPassInput" placeholder="নতুন password...">
+        <button class="admin-btn" style="margin-top:10px;background:var(--card2);color:var(--text)" onclick="changeAdminPass()">🔑 Password Change</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+  MAIN SITE
+══════════════════════════════════════════ -->
+<div id="siteContent" style="display:none">
+
+<nav>
+  <a class="logo" href="#">
+    <div class="logo-img">C</div>
+    <div class="logo-text">Cric<span>Fy</span> TV</div>
+  </a>
+  <div class="nav-search">
+    <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" style="color:var(--muted2)"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+    <input type="text" id="searchInput" placeholder="Search...">
+  </div>
+  <div class="nav-right">
+    <div class="live-counter"><div class="ldot"></div><span id="liveCount">8 Live</span></div>
+    <div class="user-chip" id="userChip">
+      <div class="user-chip-av" id="userAv">U</div>
+      <span id="userPhone">User</span>
+    </div>
+    <button class="logout-btn" onclick="logout()">⏏ Logout</button>
+  </div>
+</nav>
+
+<div class="tabs-bar" id="tabsBar">
+  <button class="tab on" data-tab="home">🏠 Home</button>
+  <button class="tab" data-tab="cricket">🏏 Cricket</button>
+  <button class="tab" data-tab="football">⚽ Football</button>
+  <button class="tab" data-tab="channels">📺 Channels</button>
+  <button class="tab" data-tab="m3u">📡 M3U</button>
+</div>
+
+<main>
+  <div class="ticker-wrap"><div class="ticker-inner" id="ticker"></div></div>
+
+  <div class="search-panel" id="searchPanel">
+    <div class="sec-head" style="padding:0 0 12px"><div class="sec-title">🔍 Results</div></div>
+    <div class="sch-grid" id="searchGrid"></div>
+  </div>
+
+  <!-- HOME -->
+  <div id="tab-home">
+    <div class="hero">
+      <div style="position:absolute;top:-40px;right:-40px;width:200px;height:200px;background:radial-gradient(circle,rgba(0,179,65,.15),transparent 70%);pointer-events:none"></div>
+      <div class="hero-badge"><div class="ldot g"></div>LIVE NOW</div>
+      <h1>Watch Live<br><span>Cricket & Sports</span></h1>
+      <p>Free HD streaming — multiple servers for every match.</p>
+      <div class="hero-stats">
+        <div><div class="hstat-n">50+</div><div class="hstat-l">Channels</div></div>
+        <div><div class="hstat-n">HD</div><div class="hstat-l">Quality</div></div>
+        <div><div class="hstat-n">Free</div><div class="hstat-l">Access</div></div>
+      </div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">🔴 LIVE MATCHES<span class="sec-badge">LIVE</span></div></div>
+      <div class="match-grid" id="liveMatches"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">⭐ POPULAR CHANNELS</div></div>
+      <div class="hrow" id="rowPopular"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">🇧🇩 BANGLADESHI</div></div>
+      <div class="hrow" id="rowBD"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">📰 NEWS</div></div>
+      <div class="hrow" id="rowNews"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">🎭 CARTOON</div></div>
+      <div class="hrow" id="rowCartoon"></div>
+    </div>
+  </div>
+
+  <!-- CRICKET -->
+  <div id="tab-cricket" style="display:none">
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">🏏 CRICKET LIVE</div></div>
+      <div class="match-grid" id="cricketMatches"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">📺 CRICKET CHANNELS</div></div>
+      <div class="hrow" id="rowCricket"></div>
+    </div>
+  </div>
+
+  <!-- FOOTBALL -->
+  <div id="tab-football" style="display:none">
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">⚽ FIFA WORLD CUP 2026</div></div>
+      <div class="match-grid" id="footballMatches"></div>
+    </div>
+  </div>
+
+  <!-- ALL CHANNELS -->
+  <div id="tab-channels" style="display:none">
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">📺 ALL CHANNELS</div></div>
+      <div class="sch-grid" style="padding:0 14px" id="allChGrid"></div>
+    </div>
+  </div>
+
+  <!-- M3U -->
+  <div id="tab-m3u" style="display:none">
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">📡 M3U SOURCES</div></div>
+      <div class="m3u-list" id="m3uList"></div>
+    </div>
+    <div class="sec">
+      <div class="sec-head"><div class="sec-title">📥 EXTRACTED CHANNELS</div></div>
+      <div class="hrow" id="rowExtracted"><div class="load-ph"><div class="spin-sm"></div>Fetching...</div></div>
+    </div>
+  </div>
+</main>
+
+<div class="bnav">
+  <button class="bn on" onclick="switchTab('home',this)"><span class="bn-ic">🏠</span>Home</button>
+  <button class="bn" onclick="switchTab('cricket',this)"><span class="bn-ic">🏏</span>Cricket</button>
+  <button class="bn" onclick="switchTab('football',this)"><span class="bn-ic">⚽</span>Football</button>
+  <button class="bn" onclick="switchTab('channels',this)"><span class="bn-ic">📺</span>Channels</button>
+  <button class="bn" onclick="switchTab('m3u',this)"><span class="bn-ic">📡</span>M3U</button>
+</div>
+
+</div><!-- /siteContent -->
+
+<!-- PLAYER -->
+<div class="player-wrap" id="playerWrap">
+  <div class="player-head">
+    <div class="player-info">
+      <div class="player-logo" id="pLogo">🏏</div>
+      <div>
+        <div class="player-title" id="pTitle">Match</div>
+        <div class="player-sub"><div class="ldot"></div><span style="color:var(--red);font-size:10px;font-weight:700">LIVE</span><span id="pTrn" style="color:var(--muted);font-size:11px"></span></div>
+      </div>
+    </div>
+    <button class="player-close" onclick="closePlayer()">✕</button>
+  </div>
+  <div class="player-video">
+    <video id="mainVid" controls playsinline></video>
+    <div class="player-state" id="pState">
+      <div class="big-spin"></div>
+      <p id="pMsg">Connecting to stream...</p>
+    </div>
+  </div>
+  <div class="player-servers">
+    <div class="player-srv-label">SERVER</div>
+    <div class="player-srv-row" id="pSrvRow"></div>
+    <div class="player-url-bar">
+      <div class="player-url" id="pUrl">—</div>
+      <button class="pcopy" onclick="copyText(document.getElementById('pUrl').textContent)">📋</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ═══════════════════════════════════════════════════
+//  CONFIG — এখানে পরিবর্তন করুন
+// ═══════════════════════════════════════════════════
+const SECRET_KEY    = 'cricfyTV_secret_2026'; // token generate-এ ব্যবহার হয়
+const DEFAULT_PASS  = 'admin2026';             // default admin password
+const SMS_API_BASE  = 'http://apimasterbd.web1337.net/sms.php'; // আপনার API
+
+// ═══════════════════════════════════════════════════
+//  TOKEN HELPERS
+// ═══════════════════════════════════════════════════
+function makeToken(phone) {
+  // simple deterministic token
+  const raw = phone + '||' + SECRET_KEY;
+  return btoa(unescape(encodeURIComponent(raw))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+}
+function validateToken(phone, token) {
+  return makeToken(phone) === token;
+}
+
+// ═══════════════════════════════════════════════════
+//  ADMIN HELPERS
+// ═══════════════════════════════════════════════════
+function getAdminPass()   { return localStorage.getItem('cf_admin_pass') || DEFAULT_PASS; }
+function getSiteUrl()     { return localStorage.getItem('cf_site_url')  || window.location.origin + window.location.pathname; }
+function getSentLog()     { try{return JSON.parse(localStorage.getItem('cf_sent_log')||'[]')}catch{return []} }
+function saveSentLog(l)   { localStorage.setItem('cf_sent_log', JSON.stringify(l)); }
+
+function checkAdminPass() {
+  const v = document.getElementById('adminPassInput').value;
+  if (v === getAdminPass()) {
+    document.getElementById('adminLogin').classList.add('hidden');
+    document.getElementById('adminPanel').classList.add('open');
+    loadAdminData();
+  } else {
+    document.getElementById('adminPassErr').style.display='block';
+    document.getElementById('adminPassInput').value='';
+  }
+}
+
+function loadAdminData() {
+  // site url
+  document.getElementById('siteUrlInput').value = getSiteUrl();
+  // sent log
+  renderSentLog();
+}
+
+function renderSentLog() {
+  const log = getSentLog();
+  const el  = document.getElementById('sentLog');
+  if (!log.length) { el.innerHTML='<div class="log-empty">কোনো access দেওয়া হয়নি</div>'; return; }
+  el.innerHTML = log.map((r,i)=>`
+    <div class="log-row">
+      <div>
+        <div class="log-ph">📱 ${r.phone}</div>
+        <div class="log-time">${r.time}</div>
+      </div>
+      <button class="log-revoke" onclick="revokeAccess(${i})">Revoke</button>
+    </div>`).join('');
+}
+
+function revokeAccess(i) {
+  const log = getSentLog();
+  log.splice(i,1);
+  saveSentLog(log);
+  renderSentLog();
+  toast('✅ Access বাতিল হয়েছে');
+}
+
+function clearAllAccess() {
+  if (!confirm('সব access বাতিল করবেন?')) return;
+  saveSentLog([]);
+  renderSentLog();
+  toast('✅ সব access বাতিল');
+}
+
+function saveSiteUrl() {
+  const v = document.getElementById('siteUrlInput').value.trim();
+  if (!v) return;
+  localStorage.setItem('cf_site_url', v);
+  toast('✅ Site URL সেভ হয়েছে');
+}
+
+function changeAdminPass() {
+  const v = document.getElementById('newPassInput').value.trim();
+  if (v.length < 4) { toast('❌ কমপক্ষে ৪ অক্ষর'); return; }
+  localStorage.setItem('cf_admin_pass', v);
+  document.getElementById('newPassInput').value='';
+  toast('✅ Password পরিবর্তন হয়েছে');
+}
+
+async function sendAccessSMS() {
+  const phone = document.getElementById('sendPhoneInput').value.trim();
+  if (!phone.match(/^01[3-9]\d{8}$/)) {
+    showSmsStatus('err','❌ সঠিক BD নম্বর দিন (01XXXXXXXXX)');
+    return;
+  }
+
+  const btn = document.getElementById('sendSmsBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spin-sm" style="border-top-color:#fff"></div> পাঠানো হচ্ছে...';
+  showSmsStatus('','');
+
+  const token   = makeToken(phone);
+  const siteUrl = getSiteUrl();
+  const link    = `${siteUrl}?lk=${token}&p=${phone}`;
+  const msg     = `CricFy TV লগইন লিংক: ${link}`;
+  const apiUrl  = `${SMS_API_BASE}?msg=${encodeURIComponent(msg)}&num=${phone}`;
+
+  // show result
+  document.getElementById('resultLink').textContent  = link;
+  document.getElementById('resultApiUrl').textContent = apiUrl;
+  document.getElementById('resultBox').classList.add('show');
+
+  // call SMS API
+  try {
+    const ctrl = new AbortController();
+    const tid  = setTimeout(()=>ctrl.abort(), 12000);
+    const res  = await fetch(apiUrl, {signal:ctrl.signal, mode:'no-cors'});
+    clearTimeout(tid);
+    // no-cors = opaque response, assume success if no throw
+    showSmsStatus('ok','✅ SMS পাঠানো হয়েছে! User শীঘ্রই link পাবে।');
+    // save to log
+    const log = getSentLog();
+    log.unshift({phone, time: new Date().toLocaleString('bn-BD'), token});
+    saveSentLog(log);
+    renderSentLog();
+    document.getElementById('sendPhoneInput').value='';
+  } catch(e) {
+    // still show link — api might have worked (no-cors)
+    showSmsStatus('ok','✅ SMS পাঠানো হয়েছে (অথবা API URL নিজে খুলুন)।');
+    const log = getSentLog();
+    log.unshift({phone, time: new Date().toLocaleString('bn-BD'), token});
+    saveSentLog(log);
+    renderSentLog();
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '📨 SMS পাঠাও';
+}
+
+function showSmsStatus(type, msg) {
+  const el = document.getElementById('smsStatus');
+  if (!type) { el.classList.remove('show'); return; }
+  el.className = `sms-status show ${type}`;
+  el.textContent = msg;
+}
+
+function closeAdminPanel() {
+  document.getElementById('adminPanel').classList.remove('open');
+}
+
+// ═══════════════════════════════════════════════════
+//  AUTH FLOW
+// ═══════════════════════════════════════════════════
+function checkAuth() {
+  const params = new URLSearchParams(window.location.search);
+
+  // Admin panel trigger: ?admin=...
+  const adminQ = params.get('admin');
+  if (adminQ !== null) {
+    // clean URL
+    history.replaceState({}, '', window.location.pathname);
+    document.getElementById('adminLogin').classList.remove('hidden');
+    return false;
+  }
+
+  // Magic link: ?lk=TOKEN&p=PHONE
+  const lk    = params.get('lk');
+  const phone = params.get('p');
+  if (lk && phone) {
+    if (validateToken(phone, lk)) {
+      localStorage.setItem('cf_auth_phone', phone);
+      localStorage.setItem('cf_auth_token', lk);
+      // clean URL
+      history.replaceState({}, '', window.location.pathname);
+      return true; // logged in
+    } else {
+      // invalid token
+      showGate();
+      return false;
+    }
+  }
+
+  // Check existing session
+  const savedPhone = localStorage.getItem('cf_auth_phone');
+  const savedToken = localStorage.getItem('cf_auth_token');
+  if (savedPhone && savedToken && validateToken(savedPhone, savedToken)) {
+    return true;
+  }
+
+  showGate();
+  return false;
+}
+
+function showGate() {
+  document.getElementById('gate').classList.remove('hidden');
+}
+
+function logout() {
+  if (!confirm('Logout করবেন?')) return;
+  localStorage.removeItem('cf_auth_phone');
+  localStorage.removeItem('cf_auth_token');
+  location.reload();
+}
+
+// ═══════════════════════════════════════════════════
+//  CHANNEL REGISTRY
+// ═══════════════════════════════════════════════════
+const CH=[];
+function addCh(name,servers,icon,group,logo){
+  if(typeof servers==='string') servers=[{label:'Server 1',url:servers}];
+  const id=CH.length;
+  CH.push({id,name:name||'',servers,icon:icon||'📺',group:group||'General',logo:logo||''});
+  return id;
+}
+const MATCHES=[];
+function addMatch(m){MATCHES.push(m);}
+
+// MATCHES
+addMatch({title:'FIFA World Cup 2026',team1:'Brazil',team2:'Argentina',flag1:'🇧🇷',flag2:'🇦🇷',score1:'—',score2:'—',status:'Live Now',tournament:'FIFA World Cup 2026',servers:[
+  {label:'Toffee HD',   url:'https://prod-cdn01-live.toffeelive.com/live/FIFA-2026/0/master_2000.m3u8'},
+  {label:'Toffee FHD',  url:'https://prod-cdn01-live.toffeelive.com/live/FIFA-2026-2/0/master_3000.m3u8'},
+  {label:'FIFA+',       url:'https://a62dad94.wurl.com/master/f36d25e7e52f1ba8d7e56eb859c636563214f541/UmFrdXRlblRWLWV1X0ZJRkFQbHVzRW5nbGlzaF9ITFM/playlist.m3u8'},
+  {label:'Bein Sports', url:'https://1nyaler.streamhostingcdn.top/stream/23/index.m3u8'},
+  {label:'ESPN',        url:'https://1nyaler.streamhostingcdn.top/stream/97/index.m3u8'},
+  {label:'FOX',         url:'https://mainstreams.pro/hls/24SDAZFcsqnj24.m3u8'},
+  {label:'Telemundo',   url:'https://nbculocallive.akamaized.net/hls/live/2037499/puertorico/stream1/master.m3u8'},
+  {label:'WIN Sports',  url:'https://1nyaler.streamhostingcdn.top/stream/32/index.m3u8'},
+  {label:'DAZN',        url:'https://1nyaler.streamhostingcdn.top/stream/94/index.m3u8'},
+]});
+addMatch({title:'FIFA World Cup – Match 2',team1:'France',team2:'Germany',flag1:'🇫🇷',flag2:'🇩🇪',score1:'—',score2:'—',status:'Live Now',tournament:'FIFA World Cup 2026',servers:[
+  {label:'Toffee S3', url:'https://prod-cdn01-live.toffeelive.com/live/FIFA-2026-3/0/master_2000.m3u8'},
+  {label:'Toffee S4', url:'https://prod-cdn01-live.toffeelive.com/live/FIFA-2026-4/0/master_2000.m3u8'},
+  {label:'Toffee S5', url:'https://prod-cdn01-live.toffeelive.com/live/FIFA-2026-5/0/master_1700.m3u8'},
+]});
+addMatch({title:'England vs New Zealand – T20',team1:'England',team2:'New Zealand',flag1:'🏴󠁧󠁢󠁥󠁮󠁧󠁿',flag2:'🇳🇿',score1:'—',score2:'—',status:'Live – T20 Series',tournament:'T20 International',servers:[
+  {label:'Tapmad HD',    url:'https://bpl24middleeast.akamaized.net/hls/live/2109311/tapmad-258tjui/master.m3u8'},
+  {label:'Sky Sports',   url:'https://atc.hopto.org/sly-sprts-cricket-hd-sport/playlist.m3u8'},
+  {label:'Star Cricket', url:'https://atc.hopto.org/star-sprts-1-hd-sport/playlist.m3u8'},
+  {label:'Star Sports',  url:'http://41.205.93.154/STARSPORTS1/index.m3u8'},
+  {label:'Sony Sports',  url:'http://stalker.hakunamata.workers.dev/play/1101/index.m3u8'},
+]});
+addMatch({title:'Mysore vs Coastal Kings',team1:'Mysore',team2:'Coastal',flag1:'🏏',flag2:'🏏',score1:'—',score2:'—',status:'Live – Domestic T20',tournament:'FanCode League',servers:[
+  {label:'FanCode Eng', url:'https://bd-mc-flive.fancode.com/mumbai/143425_english_hls_917d421df854148_1ta-di_h264/1080p.m3u8?hdntl=Expires=1782463443~_GO=Generated~acl=/mumbai/143425_english_hls_917d421df854148_1ta-di_h264/*~Signature=ARZJ1WKLQZafml9RpZz7mYA2PKy4JWr0zRUHmE4GC0d73gBuuTJsYVCnZgUFio1bBnA5ypaDbNx_jt6-Pwdiur0YfqgA'},
+  {label:'FanCode KAN', url:'https://bd-mc-flive.fancode.com/mumbai/143425_kannada_hls_b98a02233667772_1ta-di_h264/1080p.m3u8?hdntl=Expires=1782463444~_GO=Generated~acl=/mumbai/143425_kannada_hls_b98a02233667772_1ta-di_h264/*~Signature=ARZJ1WLXorKw2mdrNuLpPko-1hKzAx8Vzlychcqkk3NgEYH6Rj4_mMvK_Xi7W15J-PDJ-KQY1P4cCopA323FdRAi8pAP'},
+]});
+addMatch({title:'ATP Tennis – Alcaraz vs Sinner',team1:'Alcaraz',team2:'Sinner',flag1:'🎾',flag2:'🎾',score1:'—',score2:'—',status:'Live – Semifinals',tournament:'ATP Tour',servers:[
+  {label:'FanCode HD', url:'https://bd-mc-flive.fancode.com/mumbai/143274_english_hls_9ba32c49b517476_1ta-di_h264/1080p.m3u8?hdntl=Expires=1782463445~_GO=Generated~acl=/mumbai/143274_english_hls_9ba32c49b517476_1ta-di_h264/*~Signature=ARZJ1WLkWjpI0iUfrxMvraCzl4fC3sV4Ntkmq0uMeICLvd1z6e6xlsb_VtYeZR-dtsxgspWYhafsI41lShUTSCgtBDYK'},
+]});
+
+// CHANNELS
+const bdIds=[
+  addCh('Independent TV','https://owrcovcrpy.gpcdn.net/bpk-tv/1704/output/index.m3u8','📺','BD'),
+  addCh('Jamuna TV','https://owrcovcrpy.gpcdn.net/bpk-tv/1701/output/index.m3u8','📺','BD'),
+  addCh('Ekattor TV','https://owrcovcrpy.gpcdn.net/bpk-tv/1705/output/index.m3u8','📺','BD'),
+  addCh('Channel 24','https://owrcovcrpy.gpcdn.net/bpk-tv/1703/output/1703-audio_113332_eng=113200-video=1692000.m3u8','📺','BD'),
+  addCh('Channel I HD','https://owrcovcrpy.gpcdn.net/bpk-tv/1723/output/index.m3u8','📺','BD'),
+  addCh('Maasranga TV','https://owrcovcrpy.gpcdn.net/bpk-tv/1722/output/index.m3u8','📺','BD'),
+  addCh('BTV National','https://owrcovcrpy.gpcdn.net/bpk-tv/1709/output/index.m3u8','📺','BD'),
+  addCh('NTV','https://owrcovcrpy.gpcdn.net/bpk-tv/1716/output/index.m3u8','📺','BD'),
+  addCh('Bangla Vision','https://owrcovcrpy.gpcdn.net/bpk-tv/1715/output/index.m3u8','📺','BD'),
+  addCh('Deepto TV','https://owrcovcrpy.gpcdn.net/bpk-tv/1711/output/index.m3u8','📺','BD'),
+  addCh('SATV HD','https://owrcovcrpy.gpcdn.net/bpk-tv/1720/output/index.m3u8','📺','BD'),
+  addCh('Somoy TV','http://ubuntu.moonplex.net:8080/Somoy_TV/index.m3u8','📺','BD'),
+  addCh('Desh TV','https://bozztv.com/rongo/rongo-DeshTV/tracks-v1a1/mono.m3u8','📺','BD'),
+  addCh('MY TV','https://app24.jagobd.com.bd/c3VydmVyX8RpbEU9Mi8xNy8yMFDEEHGcfRgzQ6NTAgdEoaeFzbF92YWxIZTO0U0ezN1IzMyfvcEdsEfeDeKiNkVN3PTOmdFseWRtaW51aiPhnPTI2/mytv-up-off.stream/tracks-v1a1/mono.m3u8','📺','BD'),
+];
+const sportsIds=[
+  addCh('Euro Sports HD','https://stream.ottplus.bd/live/euro_sports_hd_abr/live/euro_sports_hd/chunks.m3u8','🏆','Sports'),
+  addCh('DD Sports','https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8','🏏','Sports'),
+  addCh('Star Sports 1','http://41.205.93.154/STARSPORTS1/index.m3u8','⭐','Sports'),
+  addCh('Sky Sports Cricket','https://atc.hopto.org/sly-sprts-cricket-hd-sport/playlist.m3u8','🏏','Sports'),
+  addCh('Sony Sports 1','http://stalker.hakunamata.workers.dev/play/1101/index.m3u8','🎮','Sports'),
+];
+const newsIds=[
+  addCh('ABP Ananda','https://amg01448-samsungin-abpananda-samsungin-ad-pw.amagi.tv/playlist/amg01448-samsungin-abpananda-samsungin/playlist.m3u8','📰','News'),
+  addCh('Republic Bangla','https://vg-republictvlive.akamaized.net/v1/manifest/611d79b11b77e2f571934fd80ca1413453772ac7/vglive-sk-456368/06e5afc2-a022-4e51-9131-4e33a6207c5c/1.m3u8','📰','News'),
+];
+const cartoonIds=[
+  addCh('Gopal Bhar','https://live20.bozztv.com/giatvplayout7/giatv-209611/index.m3u8','🎭','Cartoon'),
+  addCh('Tom & Jerry','https://live20.bozztv.com/giatvplayout7/giatv-208314/playlist.m3u8','🐱','Cartoon'),
+  addCh('Toon Goggles','https://d1eg24xrsfr6kv.cloudfront.net/v1/master/3722c60a815c199d9c0ef36c5b73da68a62b09d1/cc-b4b1bzxkt1uzo-prod/tg/tg/tg.m3u8','🎬','Cartoon'),
+  addCh('WowKidz','https://live20.bozztv.com/giatvplayout7/giatv-209622/index.m3u8','😄','Cartoon'),
+  addCh('Bantul The Great','https://cloudfrontnet.vercel.app/tplay/playout/209869/master.m3u8','💪','Cartoon'),
+];
+
+// M3U
+const M3U_SRCS=[
+  {name:'XnIPTV',    url:'https://raw.githubusercontent.com/tvbd/m3uplayer/refs/heads/main/m3u/xniptv.m3u',                  ic:'📡',color:'#4361ee',desc:'Popular BD'},
+  {name:'Tapmad BD', url:'https://raw.githubusercontent.com/srhady/tapmad-bd/refs/heads/main/tapmad_bd.m3u',                 ic:'🏏',color:'#06d6a0',desc:'Cricket'},
+  {name:'FanCode BD',url:'https://raw.githubusercontent.com/srhady/Fancode-bd/refs/heads/main/main_playlist.m3u',            ic:'⚽',color:'#e63946',desc:'FanCode'},
+  {name:'Axsport',   url:'https://raw.githubusercontent.com/srhady/axsports/refs/heads/main/playlist.m3u',                   ic:'🎯',color:'#f77f00',desc:'Sports'},
+  {name:'FIFA Live', url:'https://raw.githubusercontent.com/srhady/fifaplus/refs/heads/main/fifa_live.m3u',                  ic:'🏆',color:'#ffd60a',desc:'World Cup'},
+  {name:'SonyLiv',   url:'https://raw.githubusercontent.com/srhady/SonyLiv/refs/heads/main/sonyliv_playlist.m3u',            ic:'🎬',color:'#7209b7',desc:'Sony'},
+  {name:'Bingstream',url:'https://raw.githubusercontent.com/srhady/bingstream/refs/heads/main/playlist.m3u',                ic:'📺',color:'#3a0ca3',desc:'Multi'},
+  {name:'Cofs TV',   url:'https://raw.githubusercontent.com/munim-sah75/Cofs_TV/refs/heads/main/fancode.m3u',                ic:'🔗',color:'#4cc9f0',desc:'FanCode2'},
+];
+
+// ═══════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════
+function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function matchCard(m,idx){
+  const feat=idx===0;
+  const srvs=m.servers.map((s,si)=>
+    `<button class="srv-btn${si===0?' active':''}" data-midx="${idx}" data-si="${si}">▶ ${s.label}</button>`
+  ).join('');
+  return `<div class="match-card${feat?' feat':''}" data-midx="${idx}">
+    <div class="mc-top">
+      <div class="mc-trn">🏆 ${esc(m.tournament)}</div>
+      <div class="mc-live"><div class="ldot"></div>LIVE</div>
+    </div>
+    <div class="mc-body">
+      <div class="mc-teams">
+        <div class="mc-team"><div class="mc-flag">${m.flag1}</div><div class="mc-tname">${esc(m.team1)}</div><div class="mc-score">${esc(m.score1)}</div></div>
+        <div class="mc-vs">VS</div>
+        <div class="mc-team"><div class="mc-flag">${m.flag2}</div><div class="mc-tname">${esc(m.team2)}</div><div class="mc-score">${esc(m.score2)}</div></div>
+      </div>
+      <div class="mc-status"><strong>${esc(m.status)}</strong></div>
+      <div class="mc-servers">${srvs}</div>
+    </div>
+  </div>`;
+}
+
+function chCard(id){
+  const c=CH[id];if(!c)return'';
+  const lo=c.logo?`<img src="${c.logo}" alt="" loading="lazy" onerror="this.remove()">`:`<span style="font-size:24px;position:relative;z-index:1">${c.icon}</span>`;
+  return `<div class="ch-card" data-id="${id}"><div class="ch-card-box">${lo}<div class="ch-card-live">LIVE</div></div><div class="ch-card-info"><div class="ch-card-name">${esc(c.name)}</div><div class="ch-card-sub">${esc(c.group)}</div></div></div>`;
+}
+
+function fillRow(id,ids){const el=document.getElementById(id);if(!el)return;el.innerHTML=ids.map(chCard).join('')}
+function fillMatchGrid(id,ms){const el=document.getElementById(id);if(!el)return;el.innerHTML=ms.map((m,i)=>matchCard(m,i)).join('')}
+
+// ═══════════════════════════════════════════════════
+//  CLICKS
+// ═══════════════════════════════════════════════════
+document.addEventListener('click',e=>{
+  const sb=e.target.closest('.srv-btn');
+  if(sb){
+    e.stopPropagation();
+    sb.closest('.mc-servers').querySelectorAll('.srv-btn').forEach(b=>b.classList.remove('active'));
+    sb.classList.add('active');
+    const m=MATCHES[parseInt(sb.dataset.midx,10)];
+    if(m) openPlayerMatch(m,parseInt(sb.dataset.si,10));
+    return;
+  }
+  const mc=e.target.closest('.match-card');
+  if(mc){openPlayerMatch(MATCHES[parseInt(mc.dataset.midx,10)],0);return;}
+  const cc=e.target.closest('[data-id]');
+  if(cc){const id=parseInt(cc.dataset.id,10);if(!isNaN(id)&&CH[id])openPlayerCh(id);return;}
+  const ps=e.target.closest('.psrv');
+  if(ps){document.querySelectorAll('.psrv').forEach(b=>b.classList.remove('on'));ps.classList.add('on');document.getElementById('pUrl').textContent=ps.dataset.url;loadStream(ps.dataset.url);return;}
+});
+
+// ═══════════════════════════════════════════════════
+//  PLAYER
+// ═══════════════════════════════════════════════════
+let hls=null,curUrl='';
+function openPlayerMatch(m,si){
+  if(!m)return;
+  const s=m.servers[si]||m.servers[0];
+  document.getElementById('pTitle').textContent=m.title;
+  document.getElementById('pTrn').textContent=m.tournament;
+  document.getElementById('pLogo').textContent=m.flag1;
+  document.getElementById('pUrl').textContent=s.url;
+  document.getElementById('pSrvRow').innerHTML=m.servers.map((sv,i)=>
+    `<button class="psrv${i===si?' on':''}" data-url="${sv.url}">${sv.label}</button>`
+  ).join('');
+  openPlayer();loadStream(s.url);
+}
+function openPlayerCh(id){
+  const c=CH[id];const url=c.servers[0].url;
+  document.getElementById('pTitle').textContent=c.name;
+  document.getElementById('pTrn').textContent=c.group;
+  const pl=document.getElementById('pLogo');
+  if(c.logo){pl.innerHTML=`<img src="${c.logo}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:9px" onerror="this.parentElement.textContent='${c.icon}'">`;}else{pl.textContent=c.icon;}
+  document.getElementById('pUrl').textContent=url;
+  document.getElementById('pSrvRow').innerHTML=`<button class="psrv on" data-url="${url}">Server 1</button>`;
+  openPlayer();loadStream(url);
+}
+function openPlayer(){setState('load','Connecting...');document.getElementById('playerWrap').classList.add('open');document.body.style.overflow='hidden';}
+function loadStream(url){
+  curUrl=url;const vid=document.getElementById('mainVid');
+  if(hls){hls.destroy();hls=null;}vid.pause();vid.removeAttribute('src');
+  if(Hls.isSupported()){
+    hls=new Hls({enableWorker:true,lowLatencyMode:true,maxBufferLength:30,startLevel:-1});
+    hls.loadSource(url);hls.attachMedia(vid);
+    hls.on(Hls.Events.MANIFEST_PARSED,()=>{setState('hidden');vid.play().catch(()=>{});});
+    hls.on(Hls.Events.ERROR,(_,d)=>{if(d.fatal)setState('err','Stream unavailable.\nTry another server.');});
+  }else if(vid.canPlayType('application/vnd.apple.mpegurl')){
+    vid.src=url;
+    vid.addEventListener('canplay',()=>{setState('hidden');vid.play();},{once:true});
+    vid.addEventListener('error',()=>setState('err','Stream failed.'),{once:true});
+  }else{setState('err','HLS not supported. Copy URL for VLC.');}
+}
+function setState(m,msg){
+  const el=document.getElementById('pState');
+  if(m==='hidden'){el.classList.add('hidden');return;}
+  el.classList.remove('hidden');
+  el.innerHTML=m==='err'
+    ?`<span style="font-size:40px">⚠️</span><p>${esc(msg)}</p><button class="retry" onclick="loadStream(curUrl)">🔄 Retry</button>`
+    :`<div class="big-spin"></div><p>${esc(msg)}</p>`;
+}
+function closePlayer(){
+  const v=document.getElementById('mainVid');v.pause();v.removeAttribute('src');
+  if(hls){hls.destroy();hls=null;}setState('hidden');
+  document.getElementById('playerWrap').classList.remove('open');
+  document.body.style.overflow='';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePlayer();});
+
+// ═══════════════════════════════════════════════════
+//  TABS
+// ═══════════════════════════════════════════════════
+const TABS=['home','cricket','football','channels','m3u'];
+function switchTab(tab,el){
+  TABS.forEach(t=>{const s=document.getElementById('tab-'+t);if(s)s.style.display=t===tab?'':'none';});
+  document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+  document.querySelectorAll('.bn').forEach(b=>b.classList.remove('on'));
+  if(el)el.classList.add('on');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+document.getElementById('tabsBar').addEventListener('click',e=>{const t=e.target.closest('.tab');if(t)switchTab(t.dataset.tab,t);});
+
+// ═══════════════════════════════════════════════════
+//  SEARCH
+// ═══════════════════════════════════════════════════
+let stmr=null;
+document.getElementById('searchInput').addEventListener('input',e=>{clearTimeout(stmr);stmr=setTimeout(()=>doSearch(e.target.value),220);});
+function doSearch(q){
+  const panel=document.getElementById('searchPanel');
+  const home=document.getElementById('tab-home');
+  const q2=q.trim().toLowerCase();
+  if(!q2){panel.classList.remove('show');home.style.display='';return;}
+  const hits=CH.filter(c=>c.name.toLowerCase().includes(q2)||c.group.toLowerCase().includes(q2));
+  document.getElementById('searchGrid').innerHTML=hits.length?hits.map(c=>chCard(c.id)).join(''):'<div class="empty" style="grid-column:1/-1">No results</div>';
+  panel.classList.add('show');home.style.display='none';
+}
+
+// ═══════════════════════════════════════════════════
+//  TICKER
+// ═══════════════════════════════════════════════════
+const TICKS=[
+  {t1:'Brazil',t2:'Argentina',s1:'1',s2:'0',st:'HT'},
+  {t1:'England',t2:'New Zealand',s1:'186/4',s2:'—',st:'28.3 OV'},
+  {t1:'France',t2:'Germany',s1:'—',s2:'—',st:'Upcoming'},
+  {t1:'Mysore',t2:'Coastal',s1:'145/6',s2:'—',st:'18 OV'},
+  {t1:'Alcaraz',t2:'Sinner',s1:'6-3',s2:'4-6',st:'3rd Set'},
+];
+function buildTicker(){
+  const items=[...TICKS,...TICKS].map(d=>
+    `<span class="ticker-item"><strong>${d.t1}</strong><span class="sc">${d.s1}</span><span class="ticker-sep">vs</span><strong>${d.t2}</strong><span class="sc">${d.s2}</span><span style="color:var(--yellow);font-size:11px;font-weight:600;margin-left:4px">${d.st}</span></span>`
+  ).join('');
+  document.getElementById('ticker').innerHTML=items;
+}
+
+// ═══════════════════════════════════════════════════
+//  M3U
+// ═══════════════════════════════════════════════════
+const PROXIES=[u=>u,u=>`https://corsproxy.io/?url=${encodeURIComponent(u)}`,u=>`https://api.allorigins.win/raw?url=${encodeURIComponent(u)}`];
+function parseM3U(txt){
+  const lines=txt.replace(/\r/g,'').split('\n');const out=[];let cur=null;
+  for(const line of lines){const l=line.trim();if(!l)continue;
+    if(l.startsWith('#EXTINF')){cur={};const n=l.match(/,(.+)$/);cur.name=n?n[1].trim():'Channel';const lg=l.match(/tvg-logo="([^"]*)"/);cur.logo=lg?lg[1]:'';const g=l.match(/group-title="([^"]*)"/);cur.group=g?g[1]:'General';}
+    else if(cur&&(l.startsWith('http')||l.startsWith('rtmp'))){cur.url=l;out.push({...cur});cur=null;}
+  }return out;
+}
+async function fetchM3U(raw){
+  for(const px of PROXIES){try{const c=new AbortController();const t=setTimeout(()=>c.abort(),9000);const r=await fetch(px(raw),{signal:c.signal});clearTimeout(t);if(!r.ok)continue;const txt=await r.text();if(txt.includes('#EXTINF')||txt.includes('#EXTM3U'))return parseM3U(txt);}catch(_){}}return[];
+}
+function buildM3UList(){
+  document.getElementById('m3uList').innerHTML=M3U_SRCS.map(s=>`
+    <div class="m3u-row">
+      <div style="display:flex;align-items:center">
+        <div class="m3u-ic" style="background:${s.color}1a;border:1px solid ${s.color}33">${s.ic}</div>
+        <div><div class="m3u-name">${esc(s.name)}</div><div class="m3u-cnt" id="mc-${s.name.replace(/\s/g,'')}">Loading...</div></div>
+      </div>
+      <button class="m3u-copy" onclick="copyText('${s.url}')">📋 Copy</button>
+    </div>`).join('');
+}
+async function fetchAllM3U(){
+  const extIds=[];
+  for(const src of M3U_SRCS){
+    const chs=await fetchM3U(src.url);
+    const el=document.getElementById('mc-'+src.name.replace(/\s/g,''));
+    if(el)el.textContent=chs.length?`${chs.length} channels`:'Unavailable';
+    if(!chs.length)continue;
+    chs.forEach(c=>{extIds.push(addCh(c.name,[{label:'Stream',url:c.url}],'📺',c.group,c.logo));});
+    if(extIds.length){document.getElementById('rowExtracted').innerHTML=extIds.slice(-30).map(chCard).join('');}
+  }
+}
+
+// ═══════════════════════════════════════════════════
+//  UTILS
+// ═══════════════════════════════════════════════════
+function copyText(t){
+  navigator.clipboard.writeText(t).then(()=>toast('✅ Copied!')).catch(()=>{const el=document.createElement('textarea');el.value=t;document.body.appendChild(el);el.select();document.execCommand('copy');document.body.removeChild(el);toast('✅ Copied!');});
+}
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('show'),2500);}
+
+// ═══════════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════════
+function startSite() {
+  const phone = localStorage.getItem('cf_auth_phone') || '';
+  // show user info in nav
+  const short = phone ? phone.slice(-4) : 'User';
+  document.getElementById('userPhone').textContent = '•••'+short;
+  document.getElementById('userAv').textContent = phone[0] || 'U';
+
+  document.getElementById('siteContent').style.display='';
+  buildTicker();
+  buildM3UList();
+  fillMatchGrid('liveMatches',MATCHES);
+  fillMatchGrid('cricketMatches',MATCHES.filter(m=>/(cricket|t20|odi|fancode|ipl|bpl)/i.test(m.tournament)));
+  fillMatchGrid('footballMatches',MATCHES.filter(m=>/(fifa|football)/i.test(m.tournament)));
+  fillRow('rowBD',bdIds);
+  fillRow('rowNews',newsIds);
+  fillRow('rowCartoon',cartoonIds);
+  fillRow('rowCricket',sportsIds);
+  fillRow('rowPopular',[...sportsIds.slice(0,3),...bdIds.slice(0,4),...newsIds]);
+  document.getElementById('allChGrid').innerHTML=CH.map(c=>chCard(c.id)).join('');
+  fetchAllM3U();
+}
+
+// ── Boot ──
+(function boot(){
+  const loggedIn = checkAuth();
+  if(loggedIn) startSite();
+})();
+</script>
+</body>
+</html>
